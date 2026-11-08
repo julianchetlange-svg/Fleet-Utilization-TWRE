@@ -788,13 +788,13 @@ RD.assets.forEach(a=>{if(!RD.assetsByLoc[a.loc])RD.assetsByLoc[a.loc]=[];RD.asse
 
 // Build bottom20 (20 least utilized non-loaner assets)
 RD.bottom20=[...RD.assets]
-  .filter(a=>!isLoaner(a.loc)&&!RECENT_SVC.has(a.tag))
+  .filter(a=>a.cur&&!isLoaner(a.loc)&&!RECENT_SVC.has(a.tag))
   .sort((a,b)=>a.util-b.util)
   .slice(0,20);
 
 // Build below10 (non-pickup assets under 10% util, excluding loaners)
 RD.below10=[...RD.assets]
-  .filter(a=>a.util<0.10&&a.type&&a.type.trim()!=='Pickup'&&!isLoaner(a.loc)&&!RECENT_SVC.has(a.tag));
+  .filter(a=>a.cur&&a.util<0.10&&a.type&&!a.type.trim().startsWith('Pickup')&&!isLoaner(a.loc)&&!RECENT_SVC.has(a.tag));
 
 // Region green/yellow/red from locs
 RD.regions.forEach(reg=>{
@@ -857,7 +857,7 @@ function renderOverview(){
   const gL=locs.filter(l=>l.avg_util>=0.40).length;
   const yL=locs.filter(l=>l.avg_util>=0.35&&l.avg_util<0.40).length;
   const rL=locs.filter(l=>l.avg_util!=null&&l.avg_util<0.35).length;
-  const b10=assets.filter(a=>a.type!=='Pickup'&&a.util<0.10).length;
+  const b10=RD.below10.length;
 
   document.getElementById('overview-kpis').innerHTML=
     '<div class="kpi '+(fleet.avg_util>=0.40?'g':fleet.avg_util>=0.35?'y':'r')+'"><div class="kl">'+tip('Fleet Avg Utilization',TIPS.util)+'</div><div class="kv '+(fleet.avg_util>=0.40?'gr':fleet.avg_util>=0.35?'yl':'rd')+'">'+(fleet.avg_util*100).toFixed(1)+'%</div><div class="ks">'+fleet.asset_count+' assets &bull; '+fleet.store_count+' locations</div></div>'+
@@ -1091,7 +1091,7 @@ function renderBottom20(){
 function renderAnalysis(){
   const b10=RD.below10;
   document.getElementById('ab-count').textContent=b10.length;
-  document.getElementById('ab-pct').textContent=(b10.length/RD.assets.filter(a=>a.type&&a.type.trim()!=='Pickup'&&!(a.aid&&a.aid.toUpperCase().includes('LOANER'))).length*100).toFixed(1)+'%';
+  document.getElementById('ab-pct').textContent=(b10.length/RD.assets.filter(a=>a.cur&&a.type&&!a.type.trim().startsWith('Pickup')&&!(a.aid&&a.aid.toUpperCase().includes('LOANER'))).length*100).toFixed(1)+'%';
   const stores=[...new Set(b10.map(a=>a.loc))];
   document.getElementById('ab-stores').textContent=stores.length;
   document.getElementById('below10-cnt').textContent=b10.length+' Candidate Assets';
